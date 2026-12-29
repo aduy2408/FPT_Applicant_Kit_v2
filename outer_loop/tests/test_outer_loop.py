@@ -1,6 +1,5 @@
-import json, os, subprocess, sys, tempfile, threading, unittest, urllib.request
+import io, json, os, subprocess, sys, tempfile, unittest, urllib.request
 from unittest import mock
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -79,24 +78,20 @@ class OuterLoopTests(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0)
             self.assertIn('explicit opt-in', p.stderr)
 
-    def test_api_requires_bearer_and_returns_completion(self):
-        import types, outer_loop.codex_api as api
-        api.TOKEN = 'test-secret'
-        original = api.subprocess.run
-        api.subprocess.run = lambda *args, **kwargs: types.SimpleNamespace(returncode=0, stdout='ok', stderr='')
-        server = ThreadingHTTPServer(('127.0.0.1', 0), api.Handler)
-        thread = threading.Thread(target=server.serve_forever, daemon=True); thread.start()
-        try:
-            request = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions', data=json.dumps({'messages':[{'role':'user','content':'hi'}]}).encode(), headers={'Content-Type':'application/json'})
-            try: urllib.request.urlopen(request)
-            except urllib.error.HTTPError as error:
-                self.assertEqual(error.code, 401); error.close()
-            else: self.fail('unauthorized request was accepted')
-            request = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/v1/chat/completions', data=json.dumps({'messages':[{'role':'user','content':'hi'}]}).encode(), headers={'Authorization':'Bearer test-secret','Content-Type':'application/json'})
-            with urllib.request.urlopen(request) as response: data = json.load(response)
-            self.assertEqual(data['choices'][0]['message']['content'], 'ok')
-        finally:
-            server.shutdown(); thread.join(); server.server_close(); api.subprocess.run = original
+    def test_codex_proposer_uses_openai_compatible_api(self):
+        from outer_loop.optimize import CodexProposer
+        payload = {'choices': [{'message': {'content': '{"track":"math"}'}}]}
+        with mock.patch.dict(os.environ, {'OUTER_LOOP_CODEX_API_KEY': 'test-key', 'OUTER_LOOP_CODEX_BASE_URL': 'https://proxy.example/v1'}), \
+             mock.patch('urllib.request.urlopen', return_value=io.BytesIO(json.dumps(payload).encode())) as urlopen:
+            result = CodexProposer('codex-test').propose({'prompt': 'return json'})
+        self.assertEqual(result, {'track': 'math'})
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, 'https://proxy.example/v1/chat/completions')
+        self.assertEqual(request.get_header('Authorization'), 'Bearer test-key')
+        body = json.loads(request.data)
+        self.assertEqual(body['model'], 'codex-test')
+        self.assertEqual(body['response_format'], {'type': 'json_object'})
+        self.assertEqual(body['messages'][0]['content'], 'return json')
 
     def test_final_export_checks_and_reports_exact_evaluation(self):
         import types, outer_loop.finalize as finalizer

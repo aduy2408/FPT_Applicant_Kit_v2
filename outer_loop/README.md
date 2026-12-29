@@ -50,7 +50,7 @@ The adapter calls `run.evaluate` and reuses the kit's model protocol, sandbox, g
 
 ## Codex autonomous proposals
 
-The authenticated local Codex CLI is called directly in ephemeral, read-only mode. No API call occurs unless selected explicitly:
+The local CLIProxyAPI gateway routes Codex OAuth requests through a loopback-only service. Set `OUTER_LOOP_CODEX_API_KEY_FILE` to a file containing its API key; the key is never stored in the experiment manifest. No API call occurs unless selected explicitly:
 
 ```bash
 OUTER_LOOP_ALLOW_CODEX=1 ./outer_loop/run_outer_loop.sh --proposer codex --candidates 1 --no-evaluate
@@ -72,32 +72,17 @@ print(p.stdout)
 
 ## Codex API endpoint for Marimo
 
-This small standard-library bridge invokes the existing Codex CLI; it is not a copy of CLIProxyAPI, and does not expose OAuth credentials. It serves OpenAI Chat Completions at `/v1/chat/completions`, only binds to loopback, requires bearer auth, allows text-only requests up to 64 KiB, and limits each CLI call to 300 seconds.
+Run CLIProxyAPI on your workstation, not inside Marimo. Bind it to `127.0.0.1:8317`, then expose that port with ngrok. Keep the generated API key private; the tunnel URL alone does not authenticate requests. Configure the notebook with the HTTPS tunnel URL and key, and use the same variables for the optimizer:
 
 ```bash
-export CODEX_API_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
-./outer_loop/run_outer_loop.sh api
+export OUTER_LOOP_CODEX_BASE_URL="https://YOUR-NGROK-HOST/v1"
+export OUTER_LOOP_CODEX_API_KEY_FILE="$HOME/.config/outer-loop/cliproxyapi/client-api-key"
+export OUTER_LOOP_CODEX_MODEL="gpt-6-luna"
+export OUTER_LOOP_ALLOW_CODEX=1
+./outer_loop/run_outer_loop.sh --proposer codex --candidates 1 --no-evaluate
 ```
 
-Marimo on the same host can use `http://127.0.0.1:8765/v1` and the `CODEX_API_TOKEN` value as its API key. For remote Marimo/Colab, optionally expose the local port with a separately configured tunnel, e.g. `ngrok http 8765`; use the tunnel HTTPS URL and keep the bearer token private. The API itself refuses non-loopback binds. A tunnel makes the endpoint internet-reachable, so use a fresh high-entropy token, keep it out of notebooks/logs, and stop the tunnel when finished. No tunnel is started or installed by this project.
-
-Minimal stdlib Marimo/Python client call:
-
-```python
-import json, urllib.request
-req = urllib.request.Request(
-    "https://YOUR-TUNNEL-URL/v1/chat/completions",
-    data=json.dumps({"model": "codex-default", "messages": [{"role": "user", "content": "Summarize this result"}]}).encode(),
-    headers={"Authorization": f"Bearer {CODEX_API_TOKEN}", "Content-Type": "application/json"},
-)
-with urllib.request.urlopen(req) as response:
-    answer = json.load(response)["choices"][0]["message"]["content"]
-answer
-```
-
-Replace `YOUR-TUNNEL-URL`; keep the token in a Marimo secret/environment variable. The `model` name is advisory; `CODEX_MODEL` can pin a model supported by the installed CLI. The bridge handles one request at a time and defaults to 20 requests per process (`CODEX_API_MAX_REQUESTS`); restart resets that local counter. Usage/cost fields are omitted because the CLI does not provide reliable per-call values here. Account/provider limits still apply.
-
-The referenced [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) is a much larger multi-provider gateway that supports Codex OAuth and OpenAI-compatible endpoints. Use it when you need its multi-account/routing features; this bridge is smaller for one already-authenticated local CLI.
+A Marimo client can make an OpenAI-compatible request to `/chat/completions` with `model`, a user message, and `response_format={"type":"json_object"}`. Store the API key in a private file or Marimo secret, never in a committed notebook cell. The outer-loop proposer uses the same endpoint and key-file setting. Codex receives the current harness and bounded search-only failure excerpts; these inputs are sent to the configured provider. Do not include sensitive/restricted traces.
 
 ## Comparison
 
