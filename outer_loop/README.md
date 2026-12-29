@@ -14,6 +14,29 @@ The optimizer leaves `run.py` unchanged. It copies the starter harness into an e
 
 `run.py serve` must have been started with the same base and weights as each candidate. The kit has no API to prove server identity, so the optimizer records its URL and marks identity operator-declared; restart the server when the base changes. Default evaluation runs sandboxed; `--local-python` runs generated code unprotected on the host. Do not set it unless deliberate.
 
+## Marimo setup
+
+In the Marimo terminal, clone the public repository and run the setup script:
+
+```bash
+git clone https://github.com/aduy2408/FPT_Applicant_Kit_v2.git
+cd FPT_Applicant_Kit_v2
+bash outer_loop/setup_marimo.sh
+```
+
+The script creates a separate virtual environment, installs `requirements.txt` (including vLLM), validates the starter harness, and builds the sandbox image. It stops before installing anything if the Docker CLI/daemon is unavailable. `--local-python` explicitly skips Docker and warns that generated code will run unprotected; `--check-only` only validates the harness.
+
+Setup does not download model weights or start a server. After setup, start the matching server in one terminal and run the baseline in another:
+
+```bash
+"$HOME/.venvs/fpt-applicant-kit-v2/bin/python" run.py serve --entry .
+PYTHON="$HOME/.venvs/fpt-applicant-kit-v2/bin/python" bash outer_loop/run_outer_loop.sh \
+  --experiment outer_loop/experiments/marimo-baseline --candidates 0 --seed 243 \
+  --url "${MODEL_URL:-http://127.0.0.1:8000}"
+```
+
+If the notebook runtime cannot provide Docker, official sandboxed practice cannot run there. Use `--local-python` only after accepting the unprotected-code risk.
+
 ## Local synthetic proxy benchmark
 
 The repository contains a deterministic, original, no-network benchmark generator with three families per track and English/Vietnamese instances. `search`, `validation`, and `test` each hold different families; changing `--seed` creates instances within those families, not new families. Each split has six cases total, so results are a small internal proxy only.
