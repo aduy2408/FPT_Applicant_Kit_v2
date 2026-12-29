@@ -1,0 +1,82 @@
+{
+  "schema": "openai-chat-messages-v1",
+  "provider": "OpenAI Codex via local CLIProxyAPI",
+  "model": "gpt-6-luna",
+  "endpoint": "http://127.0.0.1:8317/v1/chat/completions",
+  "provenance": {
+    "content": "Original synthetic examples drafted via Codex. Code answers were executed against independent reference implementations; math answers were recomputed using integer arithmetic; agent outcomes were independently recomputed from records. Agent tool-call and result traces were assembled locally from Codex-drafted prompts/records. When generated math or agent suggested labels disagreed with independent checks, saved labels use the independently calculated answer. Benchmark track-specific formatting instructions and tool schemas are included. No external dataset, private case, or protected benchmark content used. Vietnamese code and math prompts were normalized to contain only the matching Vietnamese benchmark format specification; task text and labels were unchanged.",
+    "request_evidence": "Authenticated gpt-6-luna chat-completion calls to the local endpoint. Prior pilot: 12 successful small generation requests. Extension: 18 successful dataset-producing requests. One oversized prior agent request and one extension request timed out; one fenced-JSON response was retried with plain JSON. No API key or secret was stored.",
+    "label_checks": "All 32 code answers executed against independent reference cases: sequence min/max, stable deduplication, even-index slicing, and run-length encoding. All 32 math labels independently calculated, including interval multiple sums. All 32 agent decisions recomputed from record fields and checked against read/read/write call arguments and tool results."
+  },
+  "splits": {
+    "train": {
+      "examples": 72,
+      "by_track": {
+        "code": 24,
+        "math": 24,
+        "agent": 24
+      },
+      "by_language": {
+        "en": 36,
+        "vi": 36
+      },
+      "families": {
+        "code": {
+          "code_even_positions": 8,
+          "code_seq_stats": 8,
+          "code_stable_dedup": 8
+        },
+        "math": {
+          "math_batch_totals": 8,
+          "math_rectangle_area": 8,
+          "math_triangular_sum": 8
+        },
+        "agent": {
+          "agent_access_expiry": 8,
+          "agent_expense_cap": 8,
+          "agent_ticket_priority": 8
+        }
+      },
+      "sha256": "c709e11a39216de896a3d872a96f910938a6d0e0307e7f39dadaa790fd487733"
+    },
+    "validation": {
+      "examples": 24,
+      "by_track": {
+        "code": 8,
+        "math": 8,
+        "agent": 8
+      },
+      "by_language": {
+        "en": 12,
+        "vi": 12
+      },
+      "families": {
+        "code": {
+          "code_word_runs": 8
+        },
+        "math": {
+          "math_divisible_interval": 8
+        },
+        "agent": {
+          "agent_inventory_reorder": 8
+        }
+      },
+      "sha256": "36fe0b2b8c1f2c754ec2fbd9e000cbac32f227417a299d3911844e139a61fdf0"
+    }
+  },
+  "family_disjoint": true,
+  "target": {
+    "train": 72,
+    "validation": 24
+  },
+  "actual_total": 96,
+  "format_checks": [
+    "valid JSONL, one object per line",
+    "unique contiguous indices per track/lang/family",
+    "exact benchmark code/math/tool instructions",
+    "code final answers each contain one fenced Python block defining solve",
+    "math final answers are integer-only",
+    "agent read/write tool schemas and realistic tool-result traces",
+    "bilingual balance and track balance verified"
+  ]
+}
