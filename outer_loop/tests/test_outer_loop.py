@@ -17,6 +17,27 @@ class OuterLoopTests(unittest.TestCase):
             p = subprocess.run(['bash', str(ROOT/'outer_loop/run_outer_loop.sh'), '--experiment', str(exp), '--proposer', 'mock', '--candidates', '1', '--no-evaluate'], cwd=ROOT, text=True, capture_output=True, timeout=30)
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertEqual(len(json.loads((exp/'manifest.json').read_text())['candidates']), 2)
+            p = subprocess.run(['bash', str(ROOT/'outer_loop/run_outer_loop.sh'), '--experiment', str(exp), '--proposer', 'mock', '--candidates', '2', '--no-evaluate'], cwd=ROOT, text=True, capture_output=True, timeout=30)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            manifest = json.loads((exp/'manifest.json').read_text())
+            self.assertEqual(len(manifest['candidates']), 3)
+            self.assertEqual(manifest['attempts'][1]['request']['prior_attempts'][0]['changes'], manifest['attempts'][0]['proposal']['changes'])
+
+    def test_prior_attempt_summaries_keep_rejected_mutations(self):
+        from outer_loop.optimize import prior_attempt_summaries
+        attempts = [
+            {'iteration': 1, 'status': 'duplicate', 'provider': 'cliproxyapi:gpt-6-luna',
+             'proposal': {'track': 'math', 'mutation_type': 'increase_turn_tokens',
+                          'changes': {'math': {'turn_tokens': 16384}}, 'hypothesis': 'Avoid truncation.'}},
+            {'iteration': 2, 'status': 'evaluated', 'candidate': 'candidate-002',
+             'proposal': {'track': 'code', 'mutation_type': 'prompt_edit',
+                          'changes': {'code': {'system': 'verify output'}}, 'hypothesis': 'Reduce invalid output.'},
+             'search_score': 42.5},
+        ]
+        summaries = prior_attempt_summaries(attempts)
+        self.assertEqual([item['status'] for item in summaries], ['duplicate', 'evaluated'])
+        self.assertEqual(summaries[0]['changes'], {'math': {'turn_tokens': 16384}})
+        self.assertEqual(summaries[1]['search_score'], 42.5)
 
     def test_mock_controller_evaluates_baseline_and_candidate(self):
         import outer_loop.optimize as optimizer
