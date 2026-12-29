@@ -1,0 +1,7 @@
+{
+  "nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16": "d6a003a0790b0bf3b9b03a3b3f9e452b4b50d5be",
+  "Qwen/Qwen3.5-4B": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "Qwen/Qwen3.5-2B": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "Qwen/Qwen3-1.7B": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "openbmb/MiniCPM5-2B": "d51d4c66ed6602a87bb6db31e61f0517e04cac22"
+}

@@ -1,0 +1,8 @@
+# Runner and export
+huggingface-hub>=0.36
+safetensors>=0.7
+numpy>=2
+# Server for all models except Dory2.0
+vllm==0.34.0
+# Server for Dory2.0: use a second environment and install this build instead of the line above
+#   VLLM_USE_PRECOMPILED=1 VLLM_PRECOMPILED_WHEEL_COMMIT=0b5a44fe08c86883a71223ec2920865ca5c1a227 pip install "git+https://github.com/fladhak/vllm.git@ff70447f1857821d232112f52091037130156fb5"

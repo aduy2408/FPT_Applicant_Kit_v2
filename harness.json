@@ -1,0 +1,40 @@
+{
+  "base": "Qwen/Qwen3.5-4B",
+  "weights": "base",
+  "code": {
+    "system": "",
+    "python": true,
+    "think": true,
+    "loops": 1,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "turn_tokens": 12288,
+    "reserve": 1024,
+    "samples": 1,
+    "review": ""
+  },
+  "math": {
+    "system": "",
+    "python": true,
+    "think": true,
+    "loops": 1,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "turn_tokens": 12288,
+    "reserve": 1024,
+    "samples": 1,
+    "review": ""
+  },
+  "agent": {
+    "system": "",
+    "python": true,
+    "think": true,
+    "loops": 1,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "turn_tokens": 12288,
+    "reserve": 1024,
+    "samples": 1,
+    "review": ""
+  }
+}
