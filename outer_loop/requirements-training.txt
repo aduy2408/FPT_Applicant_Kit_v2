@@ -1,0 +1,8 @@
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.11.0+cu130
+transformers==5.20.1
+peft==0.22.0
+datasets==5.1.0
+huggingface-hub>=0.36
+safetensors>=0.7
+numpy>=2

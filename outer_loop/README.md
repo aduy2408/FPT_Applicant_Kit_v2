@@ -26,6 +26,12 @@ bash outer_loop/setup_marimo.sh
 
 The script creates a separate virtual environment, installs `requirements.txt` (including vLLM), validates the starter harness, and builds the sandbox image. It stops before installing anything if the Docker CLI/daemon is unavailable. `--local-python` explicitly skips Docker and warns that generated code will run unprotected; `--check-only` only validates the harness.
 
+For the separate adapter experiment, install the pinned training stack without changing the serving environment:
+```bash
+bash outer_loop/setup_training_marimo.sh
+```
+The script creates `~/.venvs/fpt-applicant-kit-v2-training`, leaves the vLLM environment unchanged, and fails if CUDA is unavailable. It does not download model weights or run training.
+
 Setup does not download model weights or start a server. After setup, start the matching server in one terminal and run the baseline in another:
 
 ```bash
